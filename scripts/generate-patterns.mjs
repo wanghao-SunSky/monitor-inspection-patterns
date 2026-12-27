@@ -14,8 +14,8 @@ function chart(x, y) {
     return gray((Math.floor(x / 32) + Math.floor(y / 32)) % 2 * 255);
   const dx = x - 960, dy = y - 540;
   const r = Math.hypot(dx, dy);
-  if (Math.abs(r - 480) < 2) return gray(255);
   if (y >= 380 && y < 700 && x >= 120 && x < 1800) return bars[Math.floor((x - 120) / 240)];
+  if (Math.abs(r - 480) < 2) return gray(255);
   if (r > 480) return gray(dx % 120 === 0 || dy % 120 === 0 ? 210 : 69);
   if (y >= 280 && y < 360 && Math.abs(dx + 0.5) < 400) {
     const stripe = [16, 8, 4, 2, 1][Math.floor((x - 560) / 160)];

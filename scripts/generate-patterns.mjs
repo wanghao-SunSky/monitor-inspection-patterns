@@ -1,3 +1,4 @@
+import { corners, gamma, clarity } from './detail.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { deflateSync, crc32 } from 'node:zlib';
 import { resolve } from 'node:path';
@@ -38,12 +39,13 @@ function chunk(type, data) {
 }
 
 function render(name, color) {
+  const pixel = typeof color === "function" ? color : () => color;
   const pixels = Buffer.alloc(height * (1 + width * 3));
   let offset = 0;
   for (let y = 0; y < height; y++) {
     offset++; // Filter 0 on every scanline.
     for (let x = 0; x < width; x++) {
-      offset = pixels.writeUIntBE(color ?? chart(x, y), offset, 3);
+      offset = pixels.writeUIntBE(pixel(x, y), offset, 3);
     }
   }
   const header = Buffer.concat([uint(width), uint(height), Buffer.from([8, 2, 0, 0, 0])]);
@@ -57,4 +59,7 @@ function render(name, color) {
 for (const p of [5, 10, 20, 50]) render('gray-' + p, gray(Math.round(255 * p / 100)));
 for (const [name, color] of Object.entries({ black: 0, white: 0xffffff, red: 0xff0000, green: 0xff00, blue: 0xff }))
   render(name, color);
-render('broadcast');
+render('broadcast', chart);
+render('11-white-screen-clean', corners);
+render('12-contrast-gamma-22', gamma);
+render('13-text-clarity-subpixel', clarity);

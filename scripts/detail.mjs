@@ -79,3 +79,22 @@ export function clarity(x, y) {
   }
   return gray(112);
 }
+
+const steps = [3, 5, 13].map(gray);
+export function nearBlack(x, y) {
+  return y < 1000 ? 0 : steps[Math.floor(x / 640)];
+}
+
+const patches = [
+  0x735244, 0xc29682, 0x627a9d, 0x576c43, 0x8580b1, 0x67bdaa,
+  0xd67e2c, 0x505ba6, 0xc15a63, 0x5e3c6c, 0x9dbc40, 0xe0a32e,
+  0x383d96, 0x469449, 0xaf363c, 0xe7c71f, 0xbb5695, 0x0885a1,
+  0xf3f3f2, 0xc8c8c8, 0xa0a0a0, 0x7a7a79, 0x555555, 0x343434,
+];
+const channels = [0x10000, 0x100, 1, 0x010101];
+export function colorReference(x, y) {
+  if (y >= 800) return channels[Math.floor((y - 800) / 70)] * Math.round(x * 255 / 1919);
+  const u = x % 320, v = y % 200;
+  if (u < 10 || u >= 310 || v < 10 || v >= 190) return 0;
+  return patches[6 * Math.floor(y / 200) + Math.floor(x / 320)];
+}

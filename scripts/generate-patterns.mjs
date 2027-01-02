@@ -1,4 +1,4 @@
-import { corners, gamma, clarity } from './detail.mjs';
+import { corners, gamma, clarity, nearBlack, colorReference } from './detail.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { deflateSync, crc32 } from 'node:zlib';
 import { resolve } from 'node:path';
@@ -63,3 +63,5 @@ render('broadcast', chart);
 render('11-white-screen-clean', corners);
 render('12-contrast-gamma-22', gamma);
 render('13-text-clarity-subpixel', clarity);
+render('14-black-screen-near-black', nearBlack);
+render('15-color-reference-24patch', colorReference);

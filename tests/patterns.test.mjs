@@ -9,6 +9,8 @@ const expected = {
   '11-white-screen-clean': 0xffffff,
   '12-contrast-gamma-22': 0x080808,
   '13-text-clarity-subpixel': 0xffffff,
+  '14-black-screen-near-black': 0,
+  '15-color-reference-24patch': 0,
   'gray-5': 0x0d0d0d, 'gray-10': 0x1a1a1a, 'gray-20': 0x333333, 'gray-50': 0x808080,
   black: 0, white: 0xffffff, red: 0xff0000, green: 0xff00, blue: 0xff, broadcast: 0x00ff00,
 };
@@ -24,13 +26,18 @@ test('exact PNG inventory and SHA-256 manifest', () => {
   assert.equal(read('SHA256SUMS.txt').toString(), lines.join('\n') + '\n');
 });
 
-test('13 browser tools and Firefox listing', () => {
+test('15 browser tools, 11 languages and Firefox listing', () => {
   const doc = read('README.md').toString();
-  const tools = ['used-monitor', 'dead-pixel', 'oled-burn-in', 'white-screen', 'backlight-bleed',
+  const tools = ['screen-resolution', 'black-screen', 'color', 'dead-pixel', 'oled-burn-in', 'white-screen', 'backlight-bleed',
     'black-level', 'contrast-gamma', 'color-banding', 'text-clarity', 'refresh-rate',
     '144hz', 'monitor-ghosting', 'touch-screen'];
   const links = [...doc.matchAll(/^\| \[[^\]]+\]\((https:[^)]+)\) \|/gm)].map(m => m[1]);
   assert.deepEqual(links.sort(), tools.map(t => 'https://checkmymonitor.com/' + t + '-test/').sort());
+  const languages = doc.split('\n').find(line => line.startsWith('**11 Languages**'));
+  const locales = ['en', 'es', 'pt-BR', 'de', 'ja', 'ko', 'fr', 'tr', 'pl', 'zh-TW', 'it'];
+  assert.deepEqual([...languages.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)].map(m => m.slice(1)),
+    locales.map(l => [l.toUpperCase(), 'https://checkmymonitor.com/' + (l === 'en' ? '' : l + '/')]));
+  assert.ok(doc.includes('](https://checkmymonitor.com/used-monitor-test/)'));
   assert.ok(doc.includes('](https://addons.mozilla.org/en-US/firefox/addon/checkmymonitor/)'));
 });
 
@@ -95,6 +102,39 @@ for (const [name, color] of Object.entries(expected)) test(name, () => {
     assert.equal(text.size, 2);
     for (const y of [890, 980])
       assert.deepEqual([128, 704, 1280].map(x => sample(x, y)), [0xff0000, 0xff00, 0xff]);
+  } else if (name === '14-black-screen-near-black') {
+    const row = Buffer.alloc(stride);
+    for (let y = 0; y < 1080; y++) {
+      if (y === 1000) row.fill(3, 1, 1921).fill(5, 1921, 3841).fill(13, 3841);
+      assert.deepEqual(pixels.subarray(y * stride, (y + 1) * stride), row);
+    }
+  } else if (name === '15-color-reference-24patch') {
+    const patches = [
+      [115,82,68], [194,150,130], [98,122,157], [87,108,67], [133,128,177], [103,189,170],
+      [214,126,44], [80,91,166], [193,90,99], [94,60,108], [157,188,64], [224,163,46],
+      [56,61,150], [70,148,73], [175,54,60], [231,199,31], [187,86,149], [8,133,161],
+      [243,243,242], [200,200,200], [160,160,160], [122,122,121], [85,85,85], [52,52,52],
+    ];
+    const row = Buffer.alloc(stride);
+    for (let y = 0; y < 1080; y++) {
+      row.fill(0);
+      if (y < 800) {
+        if (y % 200 >= 10 && y % 200 < 190) {
+          for (let i = 0; i < 6; i++) {
+            const start = 1 + 3 * (320 * i + 10);
+            row.fill(Buffer.from(patches[Math.floor(y / 200) * 6 + i]), start, start + 900);
+          }
+        }
+      } else {
+        const channel = Math.floor((y - 800) / 70);
+        for (let x = 0; x < 1920; x++) {
+          const code = Math.round(x * 255 / 1919);
+          if (channel === 3) row.fill(code, 1 + 3*x, 4 + 3*x);
+          else row[1 + 3*x + channel] = code;
+        }
+      }
+      assert.ok(row.equals(pixels.subarray(y * stride, (y + 1) * stride)), 'row ' + y);
+    }
   } else if (name === 'broadcast') {
     assert.deepEqual(Array.from({length: 7}, (_, i) => sample(240 + 240*i, 540)),
       [0xffffff, 0xffff00, 0xffff, 0xff00, 0xff00ff, 0xff0000, 0xff]);
